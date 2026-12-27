@@ -1,0 +1,74 @@
+name: Feature request
+description: Propose an improvement or new capability for fpe.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. Please describe the problem and
+        use case first.
+
+        Keep the v1 scope in mind: `fpe` implements **FF1 only** (no FF3 or
+        FF3-1), keeps the public API minimal, preserves semantic versioning and
+        existing outputs, and must not introduce breaking changes. See
+        `docs/API.md`, `docs/COMPATIBILITY.md`, and `SECURITY.md`.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I have searched existing issues and the documentation to check whether this is already requested or already possible.
+          required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case or problem
+      description: What are you trying to do, and what is missing or awkward today? Describe the real constraint you are hitting.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Proposed behavior
+      description: Describe the behavior or API you would like, with a small example if helpful.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and workarounds
+      description: What have you tried or considered? Can the use case be met today by combining existing features or with code outside this module?
+    validations:
+      required: true
+  - type: dropdown
+    id: existing-api
+    attributes:
+      label: Can this be achieved with the existing public API?
+      description: The current exported surface is `Cipher`, `StringCipher`, `ByteCipher`, their constructors and methods, and the 11 sentinel errors (see docs/API.md).
+      options:
+        - No - new exported API or behavior is needed
+        - Partially - possible with a workaround outside the library
+        - Yes - documentation or an example could cover it
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope considerations
+      description: |
+        Address the project's scope and compatibility rules as applicable:
+        - v1 implements FF1 only (no FF3, FF3-1, or other modes).
+        - The public API is intentionally minimal; additive changes belong in minor releases.
+        - No breaking changes to existing API, sentinels, CLI contract, key-file format, or FF1 outputs.
+        - Any security, validation, or compatibility impact (no constant-time or certification claims).
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, references (including SP 800-38G / Rev.1 sections), or related issues.
+    validations:
+      required: false

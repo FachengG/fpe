@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/FachengG/fpe/security/advisories/new
+    about: "Report a security vulnerability privately — do not open a public issue"
+  - name: Documentation and usage help
+    url: https://github.com/FachengG/fpe/blob/main/README.md#documentation
+    about: "Read the README and docs (API, CLI, compatibility, security) before opening an issue. Usage questions and feature ideas can use the issue templates."
