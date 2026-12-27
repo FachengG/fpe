@@ -1,0 +1,207 @@
+# ---------------------------------------------------------------
+# Go
+# ---------------------------------------------------------------
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage.out
+coverage.html
+*.coverprofile
+
+# Dependency directories (uncomment if vendoring is not committed)
+# vendor/
+
+# Go workspace files
+go.work
+go.work.sum
+
+# Build output
+/bin/
+/dist/
+/build/
+
+# ---------------------------------------------------------------
+# Environment / logs / temp
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.log
+tmp/
+temp/
+
+# ---------------------------------------------------------------
+# Editors / OS
+# ---------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ---------------------------------------------------------------
+# AI agents / coding assistants (never commit)
+# ---------------------------------------------------------------
+# Generic agent files
+.agents/
+.ai/
+.llm/
+.prompts/
+.prompt/
+.aiignore
+.llmignore
+.promptignore
+AGENTS.md
+AGENT.md
+ai.md
+
+# Claude Code
+.claude/
+.claude.json
+CLAUDE.md
+CLAUDE.local.md
+.mcp.json
+.mcp.local.json
+
+# OpenAI Codex / ChatGPT
+.codex/
+.codexignore
+codex.md
+
+# OpenCode
+.opencode/
+opencode.json
+opencode.jsonc
+.opencode.json
+
+# Cursor
+.cursor/
+.cursorrules
+.cursorignore
+.cursorindexingignore
+
+# Windsurf / Codeium
+.windsurf/
+.windsurfrules
+.codeium/
+
+# Cline / Roo Code / Kilo Code
+.cline/
+.clinerules
+.roo/
+.roorules
+.roorules-*
+.kilocode/
+.kilo/
+
+# Gemini / Gemini CLI
+.gemini/
+GEMINI.md
+
+# GitHub Copilot
+.github/copilot-instructions.md
+.github/instructions/
+.github/prompts/
+.github/chatmodes/
+
+# Aider
+.aider*
+.aider-desk/
+
+# Continue
+.continue/
+.continuerc.json
+.continueignore
+
+# Goose
+.goose/
+.goosehints
+
+# Augment Code
+.augment/
+.augmentignore
+.augment-guidelines.md
+
+# Sourcegraph Cody
+.sourcegraph/
+
+# JetBrains AI / Junie
+.aiassistant/
+.junie/
+
+# Zed
+.zed/
+
+# Tabnine
+.tabnine/
+.tabnineignore
+
+# Crush
+.crush/
+.crush.json
+crush.json
+
+# Mentat
+.mentat/
+
+# SpecStory
+.specstory/
+
+# Devin / Jules / Kiro / Trae / Qoder / Factory
+.devin/
+.jules/
+.kiro/
+.trae/
+.traerules
+.qoder/
+.qoderignore
+.qoderrules
+.factory/
+
+# Sweep
+.sweep.yaml
+
+# GitHub Spec Kit
+.specify/
+
+# Local agent scratch / history / plans (never commit)
+.agent-history/
+.agent-scratch/
+PLAN.md
+docs/PLAN.md
+*.plan.md
+/plans/
+
+# ---------------------------------------------------------------
+# Private project planning, internal audits and agent working docs
+# (never commit; .gitignore is not a security boundary — verify with
+# `git status --ignored --short` and `git ls-files`)
+# ---------------------------------------------------------------
+/docs-internal/
+/reports/
+/private/
+/agent-prompts/
+/agent-transcripts/
+/planning-private/
+/research-private/
+/audit-working/
+/local-notes/
+/local-secrets/
+/.secrets/
+*.local
+/fpe_publication_standards_prompt.md
+
+
+# Internal test-matrix research documents (not published)
+/docs/testing/

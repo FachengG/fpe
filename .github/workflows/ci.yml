@@ -1,0 +1,284 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Go ${{ matrix.go-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.26.x', '1.27.x']
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: true
+      - name: Check formatting
+        run: |
+          set -euo pipefail
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt found unformatted files:" >&2
+            echo "$unformatted" >&2
+            exit 1
+          fi
+      - name: Build all packages (library and CLI)
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 ./...
+
+  race:
+    name: race (${{ matrix.os }}, Go ${{ matrix.go-version }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.26.x', '1.27.x']
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache: true
+      - name: Race tests
+        run: go test -race -count=1 ./...
+
+  deps:
+    name: dependency and go.mod checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.x'
+          cache: true
+      - name: Verify go.mod policy and zero third-party dependencies
+        run: |
+          set -euo pipefail
+          echo "go.mod:"
+          cat go.mod
+
+          # The module must declare exactly Go 1.26.0, with no toolchain or
+          # require directives.
+          if ! grep -Eq '^go 1\.26\.0$' go.mod; then
+            echo "go.mod must contain exactly the line 'go 1.26.0'" >&2
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]*toolchain[[:space:]]' go.mod; then
+            echo "go.mod must not contain a toolchain directive" >&2
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]*require([[:space:]]|\()' go.mod; then
+            echo "go.mod must not contain require directives" >&2
+            exit 1
+          fi
+
+          # Runtime package dependencies must be standard library only. Only
+          # packages inside the main module (github.com/FachengG/fpe/...)
+          # may appear as non-standard packages.
+          deps="$(go list -deps -f '{{if not .Standard}}{{.ImportPath}}{{end}}' ./... | sort -u)"
+          echo "non-stdlib packages:"
+          printf '%s\n' "$deps"
+          while IFS= read -r dep; do
+            if [ -z "$dep" ]; then
+              continue
+            fi
+            case "$dep" in
+              github.com/FachengG/fpe|github.com/FachengG/fpe/*)
+                ;;
+              *)
+                echo "unexpected non-stdlib dependency: $dep" >&2
+                exit 1
+                ;;
+            esac
+          done <<< "$deps"
+
+          # The module graph must contain only the main module.
+          mods="$(go list -m all)"
+          echo "modules:"
+          printf '%s\n' "$mods"
+          if [ "$mods" != "github.com/FachengG/fpe" ]; then
+            echo "unexpected modules in go list -m all" >&2
+            exit 1
+          fi
+      - name: Verify go.mod is tidy
+        run: |
+          set -euo pipefail
+          go mod tidy
+          if [ -e go.sum ]; then
+            echo "go.sum must not exist (the module has zero third-party dependencies)" >&2
+            exit 1
+          fi
+          if ! git diff --exit-code -- go.mod; then
+            echo "go mod tidy modified go.mod; run 'go mod tidy' and commit the result" >&2
+            exit 1
+          fi
+
+  bench:
+    name: benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.x'
+          cache: true
+      - name: Run benchmarks (informational)
+        run: "go test -run='^$' -bench=. -benchmem -benchtime=100ms ./..."
+
+  fuzz-smoke:
+    name: fuzz smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.27.x'
+          cache: true
+      - name: Discover and run fuzz targets
+        run: |
+          set -euo pipefail
+          targets="$({ grep -rhoE --include='*_test.go' '^func (Fuzz[A-Za-z0-9_]+)' . || true; } | awk '{print $2}' | sort -u)"
+          if [ -z "$targets" ]; then
+            echo "No Fuzz targets found; nothing to run."
+            exit 0
+          fi
+          echo "Fuzz targets:"
+          printf '%s\n' "$targets"
+          while IFS= read -r target; do
+            if [ -z "$target" ]; then
+              continue
+            fi
+            echo "::group::Fuzz ${target}"
+            go test -run='^$' -fuzz="^${target}$" -fuzztime=5s ./fpe
+            echo "::endgroup::"
+          done <<< "$targets"
+
+  hygiene:
+    name: repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check whitespace in the change set
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="${PR_BASE_SHA:-$PUSH_BEFORE_SHA}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            if git rev-parse --verify -q HEAD~1 >/dev/null; then
+              base="$(git rev-parse HEAD~1)"
+            else
+              base=""
+            fi
+          fi
+          if [ -n "$base" ]; then
+            git diff --check "$base" HEAD
+            echo "No whitespace errors in ${base}..HEAD."
+          else
+            echo "No base commit available; skipping whitespace diff check."
+          fi
+      - name: Check relative Markdown links (offline)
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib
+          import re
+          import subprocess
+          import sys
+
+          def tracked_markdown_files():
+              out = subprocess.check_output(["git", "ls-files", "-z", "--", "*.md"])
+              names = [n for n in out.decode("utf-8", "surrogateescape").split("\0") if n]
+              return [pathlib.Path(n) for n in names]
+
+          fence = re.compile(r"^\s*(```|~~~)")
+          inline_code = re.compile(r"`[^`]*`")
+          inline_link = re.compile(
+              r"!?\[[^\]]*\]\(([^)\s]+)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\)"
+          )
+          reference_def = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)")
+          external_prefixes = ("#", "http://", "https://", "mailto:", "tel:", "data:")
+
+          files = tracked_markdown_files()
+          broken = []
+          checked = 0
+          for path in files:
+              text = path.read_text(encoding="utf-8")
+              # Remove HTML comments while preserving line numbers.
+              text = re.sub(r"<!--.*?-->", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.S)
+              in_fence = False
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  if fence.match(line):
+                      in_fence = not in_fence
+                      continue
+                  if in_fence:
+                      continue
+                  line = inline_code.sub("", line)
+                  targets = inline_link.findall(line)
+                  m = reference_def.match(line)
+                  if m:
+                      targets.append(m.group(1))
+                  for target in targets:
+                      if target.startswith(external_prefixes) or "://" in target:
+                          continue
+                      if not target.isascii():
+                          # Mathematical notation in prose (for example
+                          # "[0](−t−b−1)") is not a link.
+                          continue
+                      link_path = target.split("#", 1)[0].split("?", 1)[0]
+                      if not link_path:
+                          continue
+                      link_path = link_path.replace("%20", " ").strip("<>")
+                      checked += 1
+                      resolved = (path.parent / link_path).resolve()
+                      if not resolved.exists():
+                          broken.append(f"{path}:{lineno}: {target}")
+
+          if broken:
+              print("Broken relative Markdown links:", file=sys.stderr)
+              for item in broken:
+                  print("  " + item, file=sys.stderr)
+              sys.exit(1)
+          print(f"Checked {checked} relative Markdown links in {len(files)} tracked files: all OK.")
+          PY

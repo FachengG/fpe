@@ -1,0 +1,121 @@
+name: Bug report
+description: Report a reproducible defect in the fpe library or CLI.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for filing a bug report.
+
+        **Do not include secrets.** Never paste production keys, plaintext, real
+        ciphertext, tweaks, or secret-bearing logs. Use synthetic data and
+        example-only keys and tweaks, and redact everything else.
+
+        **Security vulnerabilities must not be filed here.** Follow
+        [SECURITY.md](https://github.com/FachengG/fpe/blob/main/SECURITY.md) and
+        report privately through
+        [GitHub private vulnerability reporting](https://github.com/FachengG/fpe/security/advisories/new).
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Pre-submission checks
+      description: Please confirm both items before submitting.
+      options:
+        - label: I have searched existing issues and read the README and relevant files under docs/.
+          required: true
+        - label: This report is not a security vulnerability. (Security issues must be reported privately via SECURITY.md, not as a public issue.)
+          required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior, including the exact error or wrong output you observed.
+      placeholder: "When I call ... / run ..., fpe does ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen, and why (for example, a citation to docs/API.md or SP 800-38G)?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the smallest sequence of steps that triggers the problem.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducible example
+      description: |
+        Provide minimal code and/or commands that reproduce the issue, with all
+        real data removed. Use example-only keys and tweaks and synthetic
+        inputs. For CLI commands, show the command line without secret values
+        and say whether output came from stdin/stdout or files.
+      render: shell
+      placeholder: |
+        // Go (library) example, or CLI commands:
+        fpe encrypt ...
+    validations:
+      required: true
+  - type: input
+    id: fpe-version
+    attributes:
+      label: fpe version or commit
+      description: Release tag (for example v1.0.0), commit SHA, or CLI `fpe version` output. For an unreleased commit, give the short SHA (`git rev-parse --short HEAD`).
+      placeholder: "e.g. release tag or commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: go-version
+    attributes:
+      label: Go version
+      description: Output of `go version` for library use, or the Go runtime reported by `fpe version` for the CLI.
+      placeholder: "e.g. go version go1.26.0 linux/amd64"
+    validations:
+      required: true
+  - type: input
+    id: os-arch
+    attributes:
+      label: OS and architecture
+      description: Operating system, version, and CPU architecture.
+      placeholder: "e.g. Ubuntu 24.04 amd64, macOS 15 arm64, Windows 11 amd64"
+    validations:
+      required: true
+  - type: dropdown
+    id: interface
+    attributes:
+      label: Which interface are you using?
+      options:
+        - Go library (github.com/FachengG/fpe/fpe)
+        - CLI binary (fpe)
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or errors
+      description: |
+        Paste only the relevant stderr output or error text, redacted. Do not
+        paste keys, plaintext, real ciphertext, tweaks, production data, or full
+        logs. Use example-only keys and tweaks and synthetic data.
+      render: markdown
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that helps triage, such as the radix and input length, whether other platforms are affected, or related documentation sections.
+    validations:
+      required: false

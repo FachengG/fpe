@@ -1,0 +1,22 @@
+# Normalize all text files to LF in the repository and working tree.
+* text=auto eol=lf
+
+# Source, documentation, configuration, and notices.
+*.go text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.mod text eol=lf
+*.sum text eol=lf
+*.sh text eol=lf
+.editorconfig text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+LICENSE text eol=lf
+fpe/testdata/**/SHA256SUMS text eol=lf
+
+# Vendored test vector JSON is generated data from pinned upstream sources.
+# It stays plain text and diffable for provenance review; only language
+# statistics are suppressed on GitHub.
+fpe/testdata/**/*.json linguist-generated=true
