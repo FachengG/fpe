@@ -74,7 +74,20 @@ go mod tidy
 go install github.com/FachengG/fpe/cmd/fpe@latest
 ```
 
-**Prebuilt binaries:** the `v1.0.0` GitHub Release publishes archives for Linux, macOS, and Windows (`amd64` and `arm64`). To build from a clone instead: `mkdir -p bin && go build -trimpath -o bin/fpe ./cmd/fpe` (or `go install ./cmd/fpe`). Full guide: [docs/installation.md](docs/installation.md).
+**Prebuilt binaries (no Go required).** The `v1.0.0` GitHub Release publishes archives for Linux, macOS, and Windows (`amd64` and `arm64`) with SHA-256 checksums, an SBOM, and build provenance attestations. For example, to install on Linux `amd64` with `curl`:
+
+```sh
+VER=v1.0.0
+ASSET=fpe_1.0.0_linux_amd64.tar.gz
+curl -fsSLO "https://github.com/FachengG/fpe/releases/download/${VER}/${ASSET}"
+curl -fsSLO "https://github.com/FachengG/fpe/releases/download/${VER}/fpe_1.0.0_checksums.txt"
+grep " ${ASSET}$" fpe_1.0.0_checksums.txt | sha256sum -c -   # macOS: shasum -a 256 -c -
+tar -xzf "${ASSET}"
+sudo install -m 0755 fpe_1.0.0_linux_amd64/fpe /usr/local/bin/fpe
+fpe version
+```
+
+On macOS, use `fpe_1.0.0_darwin_arm64.tar.gz` (Apple silicon) or `fpe_1.0.0_darwin_amd64.tar.gz` (Intel), verify with `shasum -a 256 -c -`, and install `fpe_1.0.0_darwin_arm64/fpe` (or `fpe_1.0.0_darwin_amd64/fpe`). On Windows, download `fpe_1.0.0_windows_arm64.zip` or `fpe_1.0.0_windows_amd64.zip` and `fpe_1.0.0_checksums.txt` from the release, compare `Get-FileHash .\fpe_1.0.0_windows_amd64.zip -Algorithm SHA256` with the matching checksum line, then `Expand-Archive .\fpe_1.0.0_windows_amd64.zip -DestinationPath .` and run `.\fpe_1.0.0_windows_amd64\fpe.exe version`. You can also verify provenance with `gh attestation verify <archive> --repo FachengG/fpe`. To build from a clone instead: `mkdir -p bin && go build -trimpath -o bin/fpe ./cmd/fpe` (or `go install ./cmd/fpe`). Full guide: [docs/installation.md](docs/installation.md).
 
 ## Quick Start: Go Library
 
